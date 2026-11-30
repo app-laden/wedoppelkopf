@@ -19,7 +19,7 @@
 
   const me = { id: SS.get('id', null), name: SS.get('name', '') };
   if (!me.id) { me.id = Net.randCode(10); SS.set('id', me.id); }
-  const prefs = Object.assign({ four: false, order: ['c', 's', 'h', 'd'], resort: true, oneTap: false, vibrate: true, conn: 'internet', size: 0, botLevel: 3 }, LS.get('prefs', {}));
+  const prefs = Object.assign({ four: false, order: ['c', 's', 'h', 'd'], resort: true, oneTap: false, vibrate: true, conn: 'internet', size: 0, botLevel: 3, showParty: false }, LS.get('prefs', {}));
   if (!prefs.v3) { prefs.four = false; prefs.v3 = 1; try { localStorage.setItem('doko-prefs', JSON.stringify(prefs)); } catch (e) { } }
   if (!Array.isArray(prefs.order) || prefs.order.length !== 4) prefs.order = prefs.order === 'alt' ? ['c', 'h', 's', 'd'] : ['c', 's', 'h', 'd'];
   Cards.setFour(prefs.four);
@@ -808,10 +808,15 @@
       const online = A.lobby && A.lobby.players ? (() => { const id = H ? H.seats && H.seats[s] : null; if (H) { const pl = H.players.find(x => x.id === id); return pl ? !!(pl.local || pl.online || pl.bot) : true; } const lp = A.lobby.players.find(x => x.name === v.names[s]); return lp ? lp.online : true; })() : true;
       const role = [];
       const g = v.game;
-      const party = v.phase === 'play' || v.phase === 'done' || v.phase === 'announce' ? partyOfSeat(v, s) : null;
-      if (party) {
-        const l = v.ann ? v.ann[party] : 0;
-        role.push(`<span class="pt ${party}">${party === 're' ? 'Re' : 'Kontra'}${l >= 2 ? ' · ' + Doko.ANNTXT[l] : ''}</span>`);
+      // Angesagt: immer sichtbar und als Ansage gekennzeichnet („Re!“). Aus dem Spiel erschlossen: nur mit Einstellung (blass, ohne „!“).
+      const said = (v.annLog || []).filter(a => a.seat === s);
+      const inPlay = v.phase === 'play' || v.phase === 'announce';
+      if (said.length && (inPlay || v.phase === 'done')) {
+        const party = said[0].party, l = v.ann ? v.ann[party] : 0;
+        role.push(`<span class="pt ${party}" title="angesagt">${party === 're' ? 'Re' : 'Kontra'}!${l >= 2 ? ' · ' + Doko.ANNTXT[l] : ''}</span>`);
+      } else {
+        const party = v.phase === 'done' || (prefs.showParty && inPlay) ? partyOfSeat(v, s) : null;
+        if (party) role.push(`<span class="pt ${party} inf">${party === 're' ? 'Re' : 'Kontra'}</span>`);
       }
       if (g && g.decl === s && g.kind === 'hochzeit') role.push('<span class="decl">Hochzeit</span>');
       if (g && g.decl === s && g.kind === 'armut') role.push('<span class="decl">Armut</span>');
@@ -1338,7 +1343,8 @@
     sheet('Regeln', '', draw);
   }
   function showLook() {
-    const items = [['four', 'Vierfarbiges Blatt', 'Kreuz schwarz, Pik grün, Herz rot, Karo gelb – wie im Turnier'],
+    const items = [['showParty', 'Erkannte Parteien anzeigen', 'Angesagtes Re/Kontra steht immer beim Namen (mit „!“). Ein: Zusätzlich blass die Partei, sobald sie sich aus dem Spiel sicher ergibt – eigene Partei, gespielte Kreuz-Dame oder Sonderspiel.'],
+      ['four', 'Vierfarbiges Blatt', 'Kreuz schwarz, Pik grün, Herz rot, Karo gelb – wie im Turnier'],
       ['oneTap', 'Karte mit einem Tipp spielen', 'Sonst: antippen hebt die Karte an, nochmal tippen (oder nach oben wischen) spielt sie'],
       ['vibrate', 'Vibrieren, wenn ich dran bin', 'Nur Android']];
     const draw = sb => {
@@ -1432,7 +1438,7 @@
       <h3>Im Spiel</h3>
       <ul><li><b>Vorbehalt:</b> Reihum sagt jeder „Gesund“ oder „Vorbehalt …“. Unter „Vorbehalt“ wählst du Solo, Hochzeit (beide Kreuz-Damen) oder – wenn eingeschaltet – Armut und Schmeißen. Beim Auswählen eines Solos sortiert sich die Hand schon passend.</li>
       <li><b>Ansagen:</b> Solange es erlaubt ist, erscheint rechts über deinen Karten ein goldener Knopf: „Re“ bzw. „Kontra“, danach „Keine 90“, „Keine 60“, „Keine 30“, „Schwarz“. Wer etwas ansagt, zeigt damit seine Partei.</li>
-      <li>Bei den Namen steht „Re“ oder „Kontra“, sobald die Partei bekannt ist – durch eine Ansage, eine gespielte Kreuz-Dame oder ein Sonderspiel. Deine eigene Partei siehst du immer.</li>
+      <li>Wer Re oder Kontra <b>ansagt</b>, bei dem steht es danach beim Namen, mit Ausrufezeichen („Re!“, bei Absagen z. B. „Re! · Keine 90“). Was sich nur aus dem Spiel ergibt (gespielte Kreuz-Dame, eigene Partei), zeigt die App wie am echten Tisch nicht an. Wer möchte, schaltet es unter Darstellung → „Erkannte Parteien anzeigen“ ein; diese Angaben erscheinen blass und ohne Ausrufezeichen.</li>
       <li>Karte antippen hebt sie an, nochmal antippen oder nach oben wischen spielt sie. Spielbare Karten sind hell, die anderen abgedunkelt.</li>
       <li>„↺ Letzter Stich“ zeigt den letzten Stich, „Liste“ die Spielliste.</li>
       <li>Das Tisch-Handy während des Spiels nicht sperren und die App offen lassen – es hält das Spiel zusammen. Die App hält den Bildschirm dafür wach.</li></ul>
