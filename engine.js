@@ -572,6 +572,7 @@
       v.game = Object.assign({}, g.game);
       v.gameName = gameName(g.game);
       v.won = g.won.map(w => points(w));
+      v.allTricks = g.tricks.map(t => ({ cards: t.cards.slice(), winner: t.winner }));
       v.pub = [0, 1, 2, 3].map(s => g.re.includes(s) ? 're' : 'ko');
     }
     return v;

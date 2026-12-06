@@ -1,5 +1,5 @@
 /* WeDoppelkopf – Offline-Speicher */
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const CACHE = 'doko-' + VERSION;
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'ai.js', 'cards.js', 'net.js',
   'peerjs.min.js', 'qrcode.js', 'jsqr.js',

@@ -379,6 +379,7 @@
     switch (m.t) {
       case 'lobby': A.lobby = m.lobby; A.view = null; A.screen = 'clientLobby'; render(); break;
       case 'view': A.lobby = m.lobby; A.view = m.v; A.screen = 'game'; render(); break;
+      case 'tricks': if (A.view && A.view.gameNo === m.gameNo && A.view.allTricks) { showAllTricks(A.view); toast((m.by || 'Der Tisch') + ' zeigt alle Stiche', 2000); } break;
       case 'err': toast(m.msg); clearPending(); break;
       case 'full': toast('Der Tisch ist schon voll'); clientLeave(); break;
       case 'bye': toast('Der Tisch wurde beendet'); clientLeave(); break;
@@ -1226,10 +1227,13 @@
       <div class="calc" style="text-align:left">${lines}<br>${calc}</div>
       <table>${[0, 1, 2, 3].map(s => `<tr><td>${N(s)} <small style="color:var(--dim)">${r.re.includes(s) ? 'Re' : 'Kontra'}</small></td><td class="n ${cls(r.deltas[s])}">${r.deltas[s] ? signed(r.deltas[s]) : '–'}</td><td class="n">${v.totals[s]}</td></tr>`).join('')}</table>
       ${r.bockTriggers && r.bockTriggers.length ? `<div class="calc" style="color:var(--gold)">Bockrunde! (${r.bockTriggers.map(esc).join(', ')})</div>` : ''}
-      <div class="btns"><button class="btn" id="rList" style="flex:.6">Liste</button><button class="btn pri" id="rGo" ${meReady ? 'disabled' : ''}>${meReady ? 'Warte auf ' + readyTxt : 'Weiter'}</button></div></div>`;
+      <div class="btns"><button class="btn" id="rList" style="flex:.6">Liste</button>${canShowTricks() ? '<button class="btn" id="rTricks" style="flex:.8">Alle Stiche</button>' : ''}<button class="btn pri" id="rGo" ${meReady ? 'disabled' : ''}>${meReady ? 'Warte auf ' + readyTxt : 'Weiter'}</button></div></div>`;
     return {
       sig: 'r' + v.gameNo + v.ready.join(), html,
-      bind: p => { p.querySelector('#rGo').onclick = () => act({ a: 'ready' }); p.querySelector('#rList').onclick = showList; }
+      bind: p => {
+        p.querySelector('#rGo').onclick = () => act({ a: 'ready' }); p.querySelector('#rList').onclick = showList;
+        const t = p.querySelector('#rTricks'); if (t) t.onclick = hostShowTricks;
+      }
     };
   }
 
@@ -1287,6 +1291,26 @@
     sheet('Spielliste', `<table class="list"><thead><tr><th>#</th><th>Spiel</th>${v.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>${rows || '<tr><td></td><td>Noch kein Spiel beendet</td><td></td><td></td><td></td><td></td></tr>'}</tbody>
       <tfoot><tr><td></td><td>Summe</td>${v.totals.map(t => `<td>${t}</td>`).join('')}</tr></tfoot></table>${q}
       <p class="hint">Gewinner bekommen den Spielwert, Verlierer verlieren ihn. Beim Solo zählt der Solist dreifach. Die Summe ist immer null.</p>`);
+  }
+  // Alle Stiche nach Spielende. Nur das Tisch-Handy kann sie öffnen – dann sehen sie alle.
+  function canShowTricks() { return A.role === 'host' && !!H; }
+  function hostShowTricks() {
+    const v = A.view; if (!v || !v.allTricks || !H) return;
+    for (const p of H.players) if (!p.local && p.link) p.link.send({ t: 'tricks', gameNo: v.gameNo, by: me.name });
+    showAllTricks(v);
+  }
+  function showAllTricks(v) {
+    const N = s => esc(v.names[s]);
+    const r = v.result;
+    const party = s => r && r.re.includes(s) ? '<span class="pt re" style="font-size:9.5px">Re</span>' : '<span class="pt ko" style="font-size:9.5px">Kontra</span>';
+    const rows = v.allTricks.map((t, i) => {
+      const pts = Doko.points(t.cards.map(x => x.card));
+      return `<div class="trow"><div class="th"><b>${i + 1}.</b> an <b>${N(t.winner)}</b> <span>${pts} Augen</span></div>
+        <div class="tc">${t.cards.map((x, k) => `<div class="${x.seat === t.winner ? 'w' : ''}"><img src="${Cards.faceUrl(x.card)}" alt=""><small>${k === 0 ? '▸ ' : ''}${N(x.seat)}</small></div>`).join('')}</div></div>`;
+    }).join('');
+    const sum = [0, 1, 2, 3].map(s => `<tr><td>${N(s)} ${party(s)}</td><td class="n">${v.trickCount[s]} Stich${v.trickCount[s] === 1 ? '' : 'e'}</td><td class="n">${v.won ? v.won[s] : ''} Augen</td></tr>`).join('');
+    sheet('Alle Stiche – Spiel ' + v.gameNo, `<table class="list" style="margin-bottom:8px">${sum}</table>
+      <p class="hint" style="margin-top:0">▸ = hat ausgespielt · gold umrandet = gewinnt den Stich</p>${rows}`);
   }
   function showLast() {
     const v = A.view;
@@ -1441,6 +1465,7 @@
       <li>Wer Re oder Kontra <b>ansagt</b>, bei dem steht es danach beim Namen, mit Ausrufezeichen („Re!“, bei Absagen z. B. „Re! · Keine 90“). Was sich nur aus dem Spiel ergibt (gespielte Kreuz-Dame, eigene Partei), zeigt die App wie am echten Tisch nicht an. Wer möchte, schaltet es unter Darstellung → „Erkannte Parteien anzeigen“ ein; diese Angaben erscheinen blass und ohne Ausrufezeichen.</li>
       <li>Karte antippen hebt sie an, nochmal antippen oder nach oben wischen spielt sie. Spielbare Karten sind hell, die anderen abgedunkelt.</li>
       <li>„↺ Letzter Stich“ zeigt den letzten Stich, „Liste“ die Spielliste.</li>
+      <li><b>Alle Stiche:</b> Nach dem Spiel zeigt der Knopf „Alle Stiche“ jeden Stich mit Ausspieler und Gewinner. Den Knopf hat nur das Tisch-Handy – tippt es darauf, öffnet sich die Übersicht bei allen Mitspielern.</li>
       <li>Das Tisch-Handy während des Spiels nicht sperren und die App offen lassen – es hält das Spiel zusammen. Die App hält den Bildschirm dafür wach.</li></ul>
       <h3>Verbindung</h3>
       <ul><li><b>Mit Internet</b> (empfohlen): Jeder nutzt seine mobilen Daten. Der Tisch zeigt einen Code aus 4 Zeichen und einen QR-Code. Ein gemeinsames WLAN ist nicht nötig, der Datenverbrauch ist winzig.</li>
