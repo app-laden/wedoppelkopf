@@ -1093,7 +1093,7 @@
       if (sel && sel.v === 'solo') hint = SOLO_HINT[sel.solo];
       if (sel && sel.v === 'hochzeit') hint = 'Wer den ersten fremden Stich macht, wird dein Partner' + ({ fehl: ' (erster Fehlstich)', trumpf: ' (erster Trumpfstich)' }[v.rules.hochzeit] || '') + '.';
       if (sel && sel.v === 'armut') hint = 'Du gibst alle Trümpfe (auf 3 Karten aufgefüllt) ab. Wer mitnimmt, spielt mit dir.';
-      if (sel && sel.v === 'schmeissen') hint = 'Die Karten werden sofort neu gegeben – auch wenn jemand ein Solo angemeldet hat.';
+      if (sel && sel.v === 'schmeissen') hint = v.rules.schmeissenVorSolo === false ? 'Die Karten werden neu gegeben – außer jemand spielt ein Solo.' : 'Die Karten werden sofort neu gegeben – auch wenn jemand ein Solo angemeldet hat.';
       return {
         sig: 'v2' + JSON.stringify(sel), html: `<div class="pbox">${exH}
           <div class="gtypes g7">${Doko.SOLOS.map(t => soloBtn(t, sel && sel.v === 'solo' && sel.solo === t)).join('')}</div>
@@ -1326,7 +1326,8 @@
     ['schweine', 'Schweine (Hausregel)', 'Wer beide Karo-Asse hat, hat die höchsten Trümpfe (über der Dulle). Dann zählt kein Fuchs.'],
     ['karlchenFang', 'Karlchen gefangen (Hausregel)', 'Fängt eine Partei im letzten Stich den Kreuz-Buben der Gegner: +1.', 'sonder'],
     ['armut', 'Armut (Hausregel)', 'Wer höchstens 3 Trümpfe hat, gibt seine Trümpfe (auf 3 Karten aufgefüllt) ab. Wer mitnimmt, gibt 3 Karten zurück und spielt mit ihm als Re. Nimmt keiner, wird neu gegeben.'],
-    ['schmeissen', 'Schmeißen (Hausregel)', 'Bei 5 Neunen oder 5 Königen darf neu gegeben werden. Geht vor allem, auch vor einem Solo.'],
+    ['schmeissen', 'Schmeißen (Hausregel)', 'Bei 5 Neunen oder 5 Königen darf neu gegeben werden.'],
+    ['schmeissenVorSolo', 'Schmeißen geht vor Solo', 'An: Wer schmeißt, beendet das Spiel sofort, auch wenn jemand ein Solo angemeldet hat. Aus: Ein Solo geht vor, geschmissen wird nur ohne Solo.', 'schmeissen'],
     ['solistAus', 'Solist spielt aus', 'Aus: Wie immer kommt der Spieler links vom Geber raus.'],
     ['bock', 'Bockrunden (Hausregel)', 'In einer Bockrunde zählen alle Spiele doppelt, bei Überschneidung vierfach (Doppelbock).'],
     ['bock120', 'Auslöser: 120 zu 120', '', 'bock'],
@@ -1336,7 +1337,7 @@
   function showRules() {
     const canEdit = A.role === 'host' || !A.role;
     const r = A.role === 'host' && H ? H.rules : A.role === 'client' && A.lobby ? A.lobby.rules : Object.assign({}, Doko.DEFAULT_RULES, LS.get('rules', {}));
-    const val = k => k === 'nines' ? r.nines !== false : !!r[k];
+    const val = k => k === 'nines' ? r.nines !== false : k === 'schmeissenVorSolo' ? r.schmeissenVorSolo !== false : !!r[k];
     const draw = sb => {
       sb.innerHTML = `${canEdit ? `<div class="row" style="margin-bottom:6px"><button class="btn small" id="rOff">Turnierregeln (DDV)</button><button class="btn small" id="rHouse">Mit Hausregeln</button></div>` : '<p class="hint">Die Regeln legt das Tisch-Handy fest.</p>'}
         ${RULE_ITEMS.map(([k, t, d, dep]) => `<div class="tog ${dep ? 'indent' : ''}"><span>${esc(t)}${d ? `<small>${esc(d)}</small>` : ''}</span><div class="sw ${val(k) ? 'on' : ''} ${(!canEdit || (dep && !r[dep])) ? 'dis' : ''}" data-k="${k}"></div></div>`).join('')}
@@ -1347,11 +1348,11 @@
         <p>Gespielt wird zu viert mit 48 Karten (zweimal 9, 10, B, D, K, A in jeder Farbe), jeder bekommt 12. Die Spieler mit den Kreuz-Damen sind die <b>Re</b>-Partei, die anderen beiden <b>Kontra</b>. Wer zu wem gehört, zeigt sich erst im Spiel.</p>
         <p><b>Trümpfe</b> (von oben): Herz-10 (Dulle), Kreuz-, Pik-, Herz-, Karo-Dame, Kreuz-, Pik-, Herz-, Karo-Bube, Karo A 10 K 9. Fehlfarben: Kreuz und Pik A 10 K 9, Herz A K 9. Farbe bzw. Trumpf muss bedient werden. Bei zwei gleichen Karten gewinnt die zuerst gespielte.</p>
         <p>Re gewinnt mit 121 Augen, Kontra mit 120. Gewonnen +1, gegen die Alten (Kontra gewinnt) +1, Gegner unter 90/60/30 Augen je +1, schwarz +1, Re bzw. Kontra angesagt je +2, jede Absage +1.</p>
-        <p><b>Vorbehalt:</b> Vor dem Spiel sagt jeder „gesund“ oder „Vorbehalt“. Vorbehalte sind Soli (Damen, Buben, Fleischloser, Farbsoli – der Solist spielt allein gegen drei und zählt dreifach), die Hochzeit (beide Kreuz-Damen: der erste fremde Stich bestimmt den Partner) und je nach Hausregeln Armut und Schmeißen. Schmeißen geht vor allem: Wer schmeißt, beendet das Spiel sofort, auch wenn vorher jemand ein Solo angemeldet hat. Danach geht ein Solo vor Hochzeit und Armut.</p>`;
+        <p><b>Vorbehalt:</b> Vor dem Spiel sagt jeder „gesund“ oder „Vorbehalt“. Vorbehalte sind Soli (Damen, Buben, Fleischloser, Farbsoli – der Solist spielt allein gegen drei und zählt dreifach), die Hochzeit (beide Kreuz-Damen: der erste fremde Stich bestimmt den Partner) und je nach Hausregeln Armut und Schmeißen. Ein Solo geht vor Hochzeit und Armut. Beim Schmeißen ist einstellbar, ob es auch vor einem Solo geht (Wer schmeißt, beendet das Spiel sofort) oder ob ein Solo vorgeht.</p>`;
       if (!canEdit) return;
       sb.querySelectorAll('.sw').forEach(s => s.onclick = () => {
         const k = s.dataset.k;
-        if (k === 'nines') r.nines = r.nines === false; else r[k] = !r[k];
+        if (k === 'nines') r.nines = r.nines === false; else if (k === 'schmeissenVorSolo') r.schmeissenVorSolo = r.schmeissenVorSolo === false; else r[k] = !r[k];
         commit();
       });
       sb.querySelector('#bLen').onchange = e => { r.bockLen = +e.target.value; commit(); };

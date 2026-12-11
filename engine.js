@@ -21,7 +21,8 @@
     dulle2: true,         // zweite Herz-10 sticht die erste (außer im letzten Stich)
     schweine: true,       // beide Karo-Asse auf einer Hand = höchste Trümpfe
     armut: true,          // Armut (höchstens 3 Trümpfe)
-    schmeissen: true,     // Schmeißen bei 5 Neunen oder 5 Königen (geht vor allem, auch vor dem Solo)
+    schmeissen: true,     // Schmeißen bei 5 Neunen oder 5 Königen
+    schmeissenVorSolo: true, // an: Schmeißen beendet sofort, auch vor einem Solo; aus: ein Solo geht vor
     hochzeit: 'first',    // Klärungsstich: 'first' | 'fehl' | 'trumpf'
     solistAus: false,     // Solist spielt aus
     sonder: true,         // Sonderpunkte: Doppelkopf, Fuchs gefangen, Karlchen
@@ -33,7 +34,7 @@
     bockLen: 4            // Spiele je Bockrunde
   };
   const OFFICIAL = Object.assign({}, DEFAULT_RULES, {
-    nines: true, ansagen: true, dulle2: false, schweine: false, armut: false, schmeissen: false,
+    nines: true, ansagen: true, dulle2: false, schweine: false, armut: false, schmeissen: false, schmeissenVorSolo: true,
     hochzeit: 'first', solistAus: false, sonder: true, karlchenFang: false, bock: false
   });
 
@@ -209,12 +210,12 @@
     else if (v === 'solo') {
       if (!SOLOS.includes(a.solo)) return err('Unbekanntes Solo');
       vb.choice[seat] = { v, solo: a.solo }; vb.said[seat] = 'Vorbehalt';
-    } else if (v === 'schmeissen') {
+    } else if (v === 'schmeissen' && m.rules.schmeissenVorSolo !== false) {
       if (!o.schmeissen) return err('Das geht mit deinen Karten nicht');
       // Schmeißen geht vor allem (auch vor einem Solo): sofort neu geben
       m.history.push({ no: m.gameNo, dealer: m.dealer, text: m.names[seat] + ' schmeißt – neu geben', deltas: [0, 0, 0, 0], bock: g.bock, totals: m.totals.slice(), passed: true });
       m.repeatDealer = true; startGame(m); return { ok: true, redeal: true };
-    } else if (['hochzeit', 'armut'].includes(v)) {
+    } else if (['hochzeit', 'armut', 'schmeissen'].includes(v)) {
       if (!o[v]) return err('Das geht mit deinen Karten nicht');
       vb.choice[seat] = { v }; vb.said[seat] = 'Vorbehalt';
     } else return err('Ungültig');
@@ -227,6 +228,12 @@
     const first = v => ord.find(s => ch[s] && ch[s].v === v);
     const so = first('solo');
     if (so != null) return setupGame(m, { kind: 'solo', type: ch[so].solo, decl: so });
+    // Schmeißen ohne Vorrang: nur wenn niemand ein Solo spielt
+    const sch = first('schmeissen');
+    if (sch != null) {
+      m.history.push({ no: m.gameNo, dealer: m.dealer, text: m.names[sch] + ' schmeißt – neu geben', deltas: [0, 0, 0, 0], bock: g.bock, totals: m.totals.slice(), passed: true });
+      m.repeatDealer = true; startGame(m); return { ok: true, redeal: true };
+    }
     const hz = first('hochzeit');
     if (hz != null) return setupGame(m, { kind: 'hochzeit', type: 'N', decl: hz });
     const ar = first('armut');
