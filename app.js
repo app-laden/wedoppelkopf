@@ -1093,7 +1093,7 @@
       if (sel && sel.v === 'solo') hint = SOLO_HINT[sel.solo];
       if (sel && sel.v === 'hochzeit') hint = 'Wer den ersten fremden Stich macht, wird dein Partner' + ({ fehl: ' (erster Fehlstich)', trumpf: ' (erster Trumpfstich)' }[v.rules.hochzeit] || '') + '.';
       if (sel && sel.v === 'armut') hint = 'Du gibst alle Trümpfe (auf 3 Karten aufgefüllt) ab. Wer mitnimmt, spielt mit dir.';
-      if (sel && sel.v === 'schmeissen') hint = 'Die Karten werden neu gegeben.';
+      if (sel && sel.v === 'schmeissen') hint = 'Die Karten werden sofort neu gegeben – auch wenn jemand ein Solo angemeldet hat.';
       return {
         sig: 'v2' + JSON.stringify(sel), html: `<div class="pbox">${exH}
           <div class="gtypes g7">${Doko.SOLOS.map(t => soloBtn(t, sel && sel.v === 'solo' && sel.solo === t)).join('')}</div>
@@ -1326,7 +1326,7 @@
     ['schweine', 'Schweine (Hausregel)', 'Wer beide Karo-Asse hat, hat die höchsten Trümpfe (über der Dulle). Dann zählt kein Fuchs.'],
     ['karlchenFang', 'Karlchen gefangen (Hausregel)', 'Fängt eine Partei im letzten Stich den Kreuz-Buben der Gegner: +1.', 'sonder'],
     ['armut', 'Armut (Hausregel)', 'Wer höchstens 3 Trümpfe hat, gibt seine Trümpfe (auf 3 Karten aufgefüllt) ab. Wer mitnimmt, gibt 3 Karten zurück und spielt mit ihm als Re. Nimmt keiner, wird neu gegeben.'],
-    ['schmeissen', 'Schmeißen (Hausregel)', 'Bei 5 Neunen oder 5 Königen darf neu gegeben werden.'],
+    ['schmeissen', 'Schmeißen (Hausregel)', 'Bei 5 Neunen oder 5 Königen darf neu gegeben werden. Geht vor allem, auch vor einem Solo.'],
     ['solistAus', 'Solist spielt aus', 'Aus: Wie immer kommt der Spieler links vom Geber raus.'],
     ['bock', 'Bockrunden (Hausregel)', 'In einer Bockrunde zählen alle Spiele doppelt, bei Überschneidung vierfach (Doppelbock).'],
     ['bock120', 'Auslöser: 120 zu 120', '', 'bock'],
@@ -1347,7 +1347,7 @@
         <p>Gespielt wird zu viert mit 48 Karten (zweimal 9, 10, B, D, K, A in jeder Farbe), jeder bekommt 12. Die Spieler mit den Kreuz-Damen sind die <b>Re</b>-Partei, die anderen beiden <b>Kontra</b>. Wer zu wem gehört, zeigt sich erst im Spiel.</p>
         <p><b>Trümpfe</b> (von oben): Herz-10 (Dulle), Kreuz-, Pik-, Herz-, Karo-Dame, Kreuz-, Pik-, Herz-, Karo-Bube, Karo A 10 K 9. Fehlfarben: Kreuz und Pik A 10 K 9, Herz A K 9. Farbe bzw. Trumpf muss bedient werden. Bei zwei gleichen Karten gewinnt die zuerst gespielte.</p>
         <p>Re gewinnt mit 121 Augen, Kontra mit 120. Gewonnen +1, gegen die Alten (Kontra gewinnt) +1, Gegner unter 90/60/30 Augen je +1, schwarz +1, Re bzw. Kontra angesagt je +2, jede Absage +1.</p>
-        <p><b>Vorbehalt:</b> Vor dem Spiel sagt jeder „gesund“ oder „Vorbehalt“. Vorbehalte sind Soli (Damen, Buben, Fleischloser, Farbsoli – der Solist spielt allein gegen drei und zählt dreifach), die Hochzeit (beide Kreuz-Damen: der erste fremde Stich bestimmt den Partner) und je nach Hausregeln Armut und Schmeißen. Ein Solo geht vor.</p>`;
+        <p><b>Vorbehalt:</b> Vor dem Spiel sagt jeder „gesund“ oder „Vorbehalt“. Vorbehalte sind Soli (Damen, Buben, Fleischloser, Farbsoli – der Solist spielt allein gegen drei und zählt dreifach), die Hochzeit (beide Kreuz-Damen: der erste fremde Stich bestimmt den Partner) und je nach Hausregeln Armut und Schmeißen. Schmeißen geht vor allem: Wer schmeißt, beendet das Spiel sofort, auch wenn vorher jemand ein Solo angemeldet hat. Danach geht ein Solo vor Hochzeit und Armut.</p>`;
       if (!canEdit) return;
       sb.querySelectorAll('.sw').forEach(s => s.onclick = () => {
         const k = s.dataset.k;

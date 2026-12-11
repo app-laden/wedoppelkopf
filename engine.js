@@ -21,7 +21,7 @@
     dulle2: true,         // zweite Herz-10 sticht die erste (außer im letzten Stich)
     schweine: true,       // beide Karo-Asse auf einer Hand = höchste Trümpfe
     armut: true,          // Armut (höchstens 3 Trümpfe)
-    schmeissen: false,    // Schmeißen bei 5 Neunen oder 5 Königen
+    schmeissen: true,     // Schmeißen bei 5 Neunen oder 5 Königen (geht vor allem, auch vor dem Solo)
     hochzeit: 'first',    // Klärungsstich: 'first' | 'fehl' | 'trumpf'
     solistAus: false,     // Solist spielt aus
     sonder: true,         // Sonderpunkte: Doppelkopf, Fuchs gefangen, Karlchen
@@ -209,7 +209,12 @@
     else if (v === 'solo') {
       if (!SOLOS.includes(a.solo)) return err('Unbekanntes Solo');
       vb.choice[seat] = { v, solo: a.solo }; vb.said[seat] = 'Vorbehalt';
-    } else if (['hochzeit', 'armut', 'schmeissen'].includes(v)) {
+    } else if (v === 'schmeissen') {
+      if (!o.schmeissen) return err('Das geht mit deinen Karten nicht');
+      // Schmeißen geht vor allem (auch vor einem Solo): sofort neu geben
+      m.history.push({ no: m.gameNo, dealer: m.dealer, text: m.names[seat] + ' schmeißt – neu geben', deltas: [0, 0, 0, 0], bock: g.bock, totals: m.totals.slice(), passed: true });
+      m.repeatDealer = true; startGame(m); return { ok: true, redeal: true };
+    } else if (['hochzeit', 'armut'].includes(v)) {
       if (!o[v]) return err('Das geht mit deinen Karten nicht');
       vb.choice[seat] = { v }; vb.said[seat] = 'Vorbehalt';
     } else return err('Ungültig');
@@ -222,11 +227,6 @@
     const first = v => ord.find(s => ch[s] && ch[s].v === v);
     const so = first('solo');
     if (so != null) return setupGame(m, { kind: 'solo', type: ch[so].solo, decl: so });
-    const sch = first('schmeissen');
-    if (sch != null) {
-      m.history.push({ no: m.gameNo, dealer: m.dealer, text: m.names[sch] + ' schmeißt – neu geben', deltas: [0, 0, 0, 0], bock: g.bock, totals: m.totals.slice(), passed: true });
-      m.repeatDealer = true; startGame(m); return { ok: true, redeal: true };
-    }
     const hz = first('hochzeit');
     if (hz != null) return setupGame(m, { kind: 'hochzeit', type: 'N', decl: hz });
     const ar = first('armut');
