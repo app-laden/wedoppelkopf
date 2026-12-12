@@ -20,6 +20,7 @@
     ansagen: true,        // Re/Kontra und Absagen
     dulle2: true,         // zweite Herz-10 sticht die erste (außer im letzten Stich)
     schweine: true,       // beide Karo-Asse auf einer Hand = höchste Trümpfe
+    superschweine: true,  // beide Karo-9 auf einer Hand = noch höher als Schweine (nur mit Neunen)
     armut: true,          // Armut (höchstens 3 Trümpfe)
     schmeissen: true,     // Schmeißen bei 5 Neunen oder 5 Königen
     schmeissenVorSolo: true, // an: Schmeißen beendet sofort, auch vor einem Solo; aus: ein Solo geht vor
@@ -34,7 +35,7 @@
     bockLen: 4            // Spiele je Bockrunde
   };
   const OFFICIAL = Object.assign({}, DEFAULT_RULES, {
-    nines: true, ansagen: true, dulle2: false, schweine: false, armut: false, schmeissen: false, schmeissenVorSolo: true,
+    nines: true, ansagen: true, dulle2: false, schweine: false, superschweine: false, armut: false, schmeissen: false, schmeissenVorSolo: true,
     hochzeit: 'first', solistAus: false, sonder: true, karlchenFang: false, bock: false
   });
 
@@ -65,28 +66,29 @@
 
   // ---------- Trumpf und Stärke je Spielart ----------
   const QS = ['cQ', 'sQ', 'hQ', 'dQ'], JS = ['cJ', 'sJ', 'hJ', 'dJ'];
-  function trumpList(type, schw) {   // hoch → niedrig
+  function trumpList(type, schw, sup) {   // hoch → niedrig
     if (type === 'Q') return QS.slice();
     if (type === 'J') return JS.slice();
     if (type === 'F') return [];
     const t = type === 'N' ? 'd' : type;
     let l = ['hT', ...QS, ...JS, ...['A', 'T', 'K', '9'].map(r => t + r).filter(k => k !== 'hT')];
     if (type === 'N' && schw) l = ['dA', ...l.filter(k => k !== 'dA')];
+    if (type === 'N' && sup) l = ['d9', ...l.filter(k => k !== 'd9')];   // Superschweine über allem
     return l;
   }
   const FEHL = ['A', 'T', 'K', 'Q', 'J', '9'];
   const CTX = {};
-  function ctx(type, schw) {
-    const key = (type || 'N') + (schw ? '+' : '');
+  function ctx(type, schw, sup) {
+    const key = (type || 'N') + (schw ? '+' : '') + (sup ? '#' : '');
     if (CTX[key]) return CTX[key];
-    const tl = trumpList(type || 'N', schw);
+    const tl = trumpList(type || 'N', schw, sup);
     const eff = {}, str = {};
     for (const s of SUITS) for (const r of RANKS) {
       const k = s + r, i = tl.indexOf(k);
       if (i >= 0) { eff[k] = 'T'; str[k] = 100 + tl.length - i; }
       else { eff[k] = s; str[k] = 10 - FEHL.indexOf(r); }
     }
-    return (CTX[key] = { type: type || 'N', schw: !!schw, eff, str, trumps: tl });
+    return (CTX[key] = { type: type || 'N', schw: !!schw, sup: !!sup, eff, str, trumps: tl });
   }
   const effOf = (c, cx) => cx.eff[kind(c)];
   const strOf = (c, cx) => cx.str[kind(c)];
@@ -111,8 +113,8 @@
     const follow = hand.filter(c => effOf(c, cx) === led);
     return follow.length ? follow : hand.slice();
   }
-  function sortHand(hand, type, order, schw) {
-    const cx = ctx(type || 'N', schw);
+  function sortHand(hand, type, order, schw, sup) {
+    const cx = ctx(type || 'N', schw, sup);
     const so = Array.isArray(order) && order.length === 4 ? order : ['c', 's', 'h', 'd'];
     const key = c => {
       const e = effOf(c, cx);
@@ -158,7 +160,7 @@
       phase: 'vorbehalt', N, hands, orig: hands.map(h => h.slice()),
       bock: m.queue[0] || 0,
       vb: { order, idx: 0, said: [null, null, null, null], choice: [null, null, null, null] },
-      turn: V, game: null, re: [], schweine: null, klaert: true, klaerTrick: 0, partner: null, arm: null,
+      turn: V, game: null, re: [], schweine: null, superschweine: null, klaert: true, klaerTrick: 0, partner: null, arm: null,
       ann: { re: 0, ko: 0 }, annLog: [],
       trick: [], leader: V, tricks: [], won: [[], [], [], []], trickCount: [0, 0, 0, 0],
       lastTrick: null, acks: null, ready: [false, false, false, false], result: null
@@ -255,10 +257,14 @@
     else g.re = [o.decl];
     g.klaert = o.kind !== 'hochzeit';
     g.klaerTrick = 0;
-    g.schweine = null;
+    g.schweine = null; g.superschweine = null;
     if (m.rules.schweine && o.type === 'N') {
       const s = [0, 1, 2, 3].find(x => countKind(g.hands[x], 'dA') === 2);
       if (s != null) g.schweine = s;
+      if (m.rules.superschweine && m.rules.nines !== false) {
+        const u = [0, 1, 2, 3].find(x => countKind(g.hands[x], 'd9') === 2);
+        if (u != null) g.superschweine = u;
+      }
     }
     if (o.kind === 'solo' || o.kind === 'hochzeit' || o.kind === 'armut') {
       g.phase = 'announce'; g.turn = null;
@@ -352,7 +358,7 @@
   }
 
   // ---------- Spielen ----------
-  function cxOf(g) { return ctx(g.game ? g.game.type : 'N', g.schweine != null); }
+  function cxOf(g) { return ctx(g.game ? g.game.type : 'N', g.schweine != null, g.superschweine != null); }
   function actPlay(m, seat, card) {
     const g = m.g;
     if (g.phase !== 'play') return err('Es wird nicht gespielt');
@@ -551,10 +557,10 @@
     const cx = cxOf(g);
     Object.assign(v, {
       phase: g.phase, bock: g.bock, N: g.N,
-      hand: sortHand(g.hands[seat], type, null, g.schweine != null),
+      hand: sortHand(g.hands[seat], type, null, g.schweine != null, g.superschweine != null),
       counts: g.hands.map(h => h.length),
       vb: { said: g.vb.said, idx: g.vb.idx, order: g.vb.order },
-      game, gameName: gameName(game), schweine: g.schweine, klaert: g.klaert, partner: g.partner,
+      game, gameName: gameName(game), schweine: g.schweine, superschweine: g.superschweine, klaert: g.klaert, partner: g.partner,
       trick: g.trick, turn: g.turn, leader: g.leader,
       lastTrick: g.lastTrick, trickCount: g.trickCount, tricksPlayed: g.tricks.length,
       ann: g.ann, annLog: g.annLog, acks: g.acks, ready: g.ready,
@@ -626,12 +632,12 @@
     const vw = view(m, seat);
     const know = {
       seat, hand: g.hands[seat].slice(), N: g.N, dealer: m.dealer, vorhand: vorhand(m),
-      game: vw.game, schweine: g.schweine, klaert: g.klaert, partner: g.partner,
+      game: vw.game, schweine: g.schweine, superschweine: g.superschweine, klaert: g.klaert, partner: g.partner,
       myParty: vw.myParty, pub: vw.pub,
       tricks: g.tricks.map(t => ({ cards: t.cards.slice(), winner: t.winner })), trick: g.trick.slice(), leader: g.leader,
       counts: g.hands.map(h => h.length), ann: Object.assign({}, g.ann), annLog: g.annLog.slice(),
       vbSaid: g.vb.said.slice(), bock: g.bock,
-      rules: { schweine: !!m.rules.schweine, dulle2: !!m.rules.dulle2, sonder: !!m.rules.sonder, karlchenFang: !!m.rules.karlchenFang, nines: m.rules.nines !== false, solistAus: !!m.rules.solistAus, armut: !!m.rules.armut, hochzeit: m.rules.hochzeit || 'first' },
+      rules: { schweine: !!m.rules.schweine, superschweine: !!m.rules.superschweine, dulle2: !!m.rules.dulle2, sonder: !!m.rules.sonder, karlchenFang: !!m.rules.karlchenFang, nines: m.rules.nines !== false, solistAus: !!m.rules.solistAus, armut: !!m.rules.armut, hochzeit: m.rules.hochzeit || 'first' },
       known: [[], [], [], []]
     };
     // Armut: die getauschten Karten kennen die beiden Beteiligten

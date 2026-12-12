@@ -12,14 +12,14 @@
   const idOf = c => SUITS.indexOf(c[0]) * 12 + RANKS.indexOf(c[1]) * 2 + (+c[2]);
   const cardOf = i => SUITS[(i / 12) | 0] + RANKS[(i % 12) >> 1] + (i & 1);
   const KD = (s, r) => SUITS.indexOf(s) * 6 + RANKS.indexOf(r);   // Kartenart 0..23 (= id >> 1)
-  const K_HT = KD('h', 'T'), K_CQ = KD('c', 'Q'), K_CJ = KD('c', 'J'), K_DA = KD('d', 'A');
+  const K_HT = KD('h', 'T'), K_CQ = KD('c', 'Q'), K_CJ = KD('c', 'J'), K_DA = KD('d', 'A'), K_D9 = KD('d', '9');
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   let RNG = Math.random;
   const rint = n => (RNG() * n) | 0;
 
   // ---------- Tabellen je Spielart ----------
   const TABLES = {};
-  function trumpKinds(type, schw) {
+  function trumpKinds(type, schw, sup) {
     const QS = ['cQ', 'sQ', 'hQ', 'dQ'], JS = ['cJ', 'sJ', 'hJ', 'dJ'];
     let l;
     if (type === 'Q') l = QS; else if (type === 'J') l = JS; else if (type === 'F') l = [];
@@ -27,13 +27,14 @@
       const t = type === 'N' ? 'd' : type;
       l = ['hT', ...QS, ...JS, ...['A', 'T', 'K', '9'].map(r => t + r).filter(k => k !== 'hT')];
       if (type === 'N' && schw) l = ['dA', ...l.filter(k => k !== 'dA')];
+      if (type === 'N' && sup) l = ['d9', ...l.filter(k => k !== 'd9')];
     }
     return l.map(k => KD(k[0], k[1]));
   }
-  function tables(type, schw) {
-    const key = type + (schw ? '+' : '');
+  function tables(type, schw, sup) {
+    const key = type + (schw ? '+' : '') + (sup ? '#' : '');
     if (TABLES[key]) return TABLES[key];
-    const tl = trumpKinds(type, schw);
+    const tl = trumpKinds(type, schw, sup);
     const eff = new Int8Array(48), pow = new Int16Array(48), cost = new Int8Array(48);
     for (let i = 0; i < 48; i++) {
       const k = i >> 1, ti = tl.indexOf(k);
@@ -250,7 +251,7 @@
   // ---------- Wissen aufbereiten ----------
   function base(know) {
     const me = know.seat, game = know.game || { kind: 'normal', type: 'N' };
-    const T = tables(game.type || 'N', know.schweine != null);
+    const T = tables(game.type || 'N', know.schweine != null, know.superschweine != null);
     const deck = [];
     for (let i = 0; i < 48; i++) if (know.rules.nines || RANKS[(i >> 1) % 6] !== '9') deck.push(i);
     const played = new Uint8Array(48), led = new Int8Array(5), voidP = new Uint8Array(20);
@@ -323,6 +324,7 @@
     }
     if (kindG === 'hochzeit' && B.game.decl !== me) qTo = B.game.decl;
     if (k.schweine != null && k.schweine !== me) aTo = k.schweine;
+    const nTo = k.superschweine != null && k.superschweine !== me ? k.superschweine : -1;
     for (const c of B.deck) {
       if (B.played[c] || mineM[c] || fixedM[c]) continue;
       let m = 0;
@@ -331,6 +333,7 @@
         if (B.voidP[s * 5 + B.T.eff[c]]) continue;
         if ((c >> 1) === K_CQ && (noQ[s] || (qTo >= 0 && s !== qTo))) continue;
         if ((c >> 1) === K_DA && aTo >= 0 && s !== aTo) continue;
+        if ((c >> 1) === K_D9 && nTo >= 0 && s !== nTo) continue;
         m |= 1 << s;
       }
       allow[c] = m;
@@ -550,8 +553,12 @@
       const hands = [[], [], [], []]; let p = 0;
       for (let s = 0; s < 4; s++) hands[s] = s === me ? mine.slice() : rest.slice(p, p += N);
       let schw = false;
-      if (type === 'N' && schwRule) for (let s = 0; s < 4; s++) if (hands[s].filter(c => (c >> 1) === K_DA).length === 2) schw = true;
-      const T = tables(type, schw);
+      let sup = false;
+      if (type === 'N' && schwRule) for (let s = 0; s < 4; s++) {
+        if (hands[s].filter(c => (c >> 1) === K_DA).length === 2) schw = true;
+        if (know.rules.superschweine && know.rules.nines && hands[s].filter(c => (c >> 1) === K_D9).length === 2) sup = true;
+      }
+      const T = tables(type, schw, sup);
       const team = new Int8Array(4);
       let solo = false, hz = null;
       if (opt.kind === 'solo' || opt.kind === 'stille') { team[me] = 1; solo = true; }

@@ -515,7 +515,7 @@
     const a = [];
     a.push(r.nines === false ? 'ohne Neunen' : 'mit Neunen');
     if (r.dulle2) a.push('zweite Dulle');
-    if (r.schweine) a.push('Schweine');
+    if (r.schweine) a.push(r.superschweine && r.nines !== false ? 'Schweine, Superschweine' : 'Schweine');
     if (r.armut) a.push('Armut');
     if (r.bock) a.push('Bock');
     if (!r.dulle2 && !r.schweine && !r.armut && !r.bock && !r.schmeissen) a.unshift('Turnierregeln');
@@ -636,12 +636,12 @@
     app.dataset.screen = 'game'; app._html = '';
     app.innerHTML = `<div id="table">
       <div class="tbar"><button class="iconbtn" id="tMenu">☰</button><div class="tinfo" id="tInfo"></div><button class="iconbtn" id="tSize" title="Kartengröße" style="width:auto;padding:0 8px;font-weight:800;line-height:1"><span style="font-size:11px">A</span><span style="font-size:18px">A</span></button><button class="iconbtn" id="tList" style="width:auto;padding:0 10px;font-size:14px;font-weight:700">Liste</button></div>
-      <div class="conn" id="tConn"></div>
+      <div class="conn" id="tConn"></div><div id="annx"></div>
       <div class="plate left" id="pl-left"></div><div class="plate top" id="pl-top"></div><div class="plate right" id="pl-right"></div><div class="plate me" id="pl-me"></div>
       <div class="backs" id="bk-left"></div><div class="backs" id="bk-top"></div><div class="backs" id="bk-right"></div>
       <div id="panel"></div><div id="kbtn"></div><div id="lbtn"></div>
       <div id="hand"></div></div>`;
-    T.el = { table: $('#table'), info: $('#tInfo'), hand: $('#hand'), panel: $('#panel'), conn: $('#tConn') };
+    T.el = { table: $('#table'), info: $('#tInfo'), hand: $('#hand'), panel: $('#panel'), conn: $('#tConn'), annx: $('#annx') };
     POS.forEach(p => T.el['pl-' + p] = $('#pl-' + p));
     OPP.forEach(p => { T.el['bk-' + p] = $('#bk-' + p); });
     T.el.table.addEventListener('scroll', () => { T.el.table.scrollTop = 0; T.el.table.scrollLeft = 0; });
@@ -729,6 +729,7 @@
       const pl = prev.annLog ? prev.annLog.length : 0;
       for (const a of (v.annLog || []).slice(pl)) { bubble(v, a.seat, a.text + '!'); vibrate(40); }
       if (prev.phase !== 'play' && v.phase === 'play' && v.schweine != null && v.game && v.game.type === 'N') bubble(v, v.schweine, 'Schweine!');
+      if (prev.phase !== 'play' && v.phase === 'play' && v.superschweine != null && v.game && v.game.type === 'N') setTimeout(() => bubble(v, v.superschweine, 'Superschweine!'), v.schweine != null && v.schweine === v.superschweine ? 1400 : 0);
       if (v.lastTrick && (!prev.lastTrick || prev.lastTrick.n !== v.lastTrick.n)) {
         if (v.lastTrick.partner != null) setTimeout(() => toast(v.names[v.lastTrick.partner] + ' ist Partner der Hochzeit', 3000), 900);
         if (v.lastTrick.alone) setTimeout(() => toast('Kein Partner gefunden – ' + v.names[v.game.decl] + ' spielt allein (Solo)', 3500), 900);
@@ -794,7 +795,14 @@
     else l2 = gameLine(v);
     const nb = (v.queue || []).filter(x => x > 0).length;
     const q = nb ? ` <span class="badge bq" title="Bockspiele vorgemerkt">B×${nb}</span>` : '';
-    T.el.info.innerHTML = l1 + q + '<br>' + l2 + ' ' + b.join('') + annBadges(v);
+    // Schweine / Superschweine: das ganze Spiel über oben sichtbar
+    const pig = (k, t) => `<span class="badge pig">${t}<span class="pn">${esc(v.names[k])}</span></span>`;
+    const pigs = (v.phase === 'play' || v.phase === 'done') && v.game && v.game.type === 'N'
+      ? (v.superschweine != null ? pig(v.superschweine, 'SUPERSCHWEINE') : '') + (v.schweine != null ? pig(v.schweine, 'SCHWEINE') : '') : '';
+    T.el.info.innerHTML = l1 + q + '<br>' + l2 + ' ' + b.join('');
+    // Ansagen bleiben das ganze Spiel oben links stehen
+    const ax = pigs + annBadges(v);
+    if (T.el.annx._h !== ax) { T.el.annx.innerHTML = ax; T.el.annx._h = ax; }
   }
   function partyOfSeat(v, s) {
     if (v.pub && v.pub[s]) return v.pub[s];
@@ -953,7 +961,7 @@
   }
   function handOrder(v) {
     const t = sortType(v);
-    return Doko.sortHand(v.hand, t, prefs.order, t === 'N' && v.schweine != null && v.schweine === v.seat);
+    return Doko.sortHand(v.hand, t, prefs.order, t === 'N' && v.schweine != null && v.schweine === v.seat, t === 'N' && v.superschweine != null && v.superschweine === v.seat);
   }
   function renderHand(v) {
     const g = T.geom, hEl = T.el.hand;
@@ -1324,6 +1332,7 @@
     ['sonder', 'Sonderpunkte', 'Doppelkopf (Stich mit 40 Augen), Fuchs gefangen, Karlchen (Kreuz-Bube macht den letzten Stich). Nicht im Solo.'],
     ['dulle2', 'Zweite Dulle sticht die erste (Hausregel)', 'Außer im letzten Stich. Aus: die erste Herz-10 gewinnt.'],
     ['schweine', 'Schweine (Hausregel)', 'Wer beide Karo-Asse hat, hat die höchsten Trümpfe (über der Dulle). Dann zählt kein Fuchs.'],
+    ['superschweine', 'Superschweine (Hausregel)', 'Wer beide Karo-Neunen hat, hat die allerhöchsten Trümpfe – noch über den Schweinen. Nur mit Neunen.', 'schweine'],
     ['karlchenFang', 'Karlchen gefangen (Hausregel)', 'Fängt eine Partei im letzten Stich den Kreuz-Buben der Gegner: +1.', 'sonder'],
     ['armut', 'Armut (Hausregel)', 'Wer höchstens 3 Trümpfe hat, gibt seine Trümpfe (auf 3 Karten aufgefüllt) ab. Wer mitnimmt, gibt 3 Karten zurück und spielt mit ihm als Re. Nimmt keiner, wird neu gegeben.'],
     ['schmeissen', 'Schmeißen (Hausregel)', 'Bei 5 Neunen oder 5 Königen darf neu gegeben werden.'],
@@ -1346,7 +1355,7 @@
         ${H && H.match ? '<p class="hint">Änderungen gelten ab dem nächsten Spiel.</p>' : ''}
         <h3>Kurz erklärt</h3>
         <p>Gespielt wird zu viert mit 48 Karten (zweimal 9, 10, B, D, K, A in jeder Farbe), jeder bekommt 12. Die Spieler mit den Kreuz-Damen sind die <b>Re</b>-Partei, die anderen beiden <b>Kontra</b>. Wer zu wem gehört, zeigt sich erst im Spiel.</p>
-        <p><b>Trümpfe</b> (von oben): Herz-10 (Dulle), Kreuz-, Pik-, Herz-, Karo-Dame, Kreuz-, Pik-, Herz-, Karo-Bube, Karo A 10 K 9. Fehlfarben: Kreuz und Pik A 10 K 9, Herz A K 9. Farbe bzw. Trumpf muss bedient werden. Bei zwei gleichen Karten gewinnt die zuerst gespielte.</p>
+        <p><b>Trümpfe</b> (von oben): Herz-10 (Dulle), Kreuz-, Pik-, Herz-, Karo-Dame, Kreuz-, Pik-, Herz-, Karo-Bube, Karo A 10 K 9. Fehlfarben: Kreuz und Pik A 10 K 9, Herz A K 9. Farbe bzw. Trumpf muss bedient werden. Bei zwei gleichen Karten gewinnt die zuerst gespielte. Hausregeln: Wer beide Karo-Asse hat, hat <b>Schweine</b> (über der Dulle); wer beide Karo-Neunen hat, <b>Superschweine</b> (noch darüber). Beides steht das ganze Spiel über oben in der Kopfzeile.</p>
         <p>Re gewinnt mit 121 Augen, Kontra mit 120. Gewonnen +1, gegen die Alten (Kontra gewinnt) +1, Gegner unter 90/60/30 Augen je +1, schwarz +1, Re bzw. Kontra angesagt je +2, jede Absage +1.</p>
         <p><b>Vorbehalt:</b> Vor dem Spiel sagt jeder „gesund“ oder „Vorbehalt“. Vorbehalte sind Soli (Damen, Buben, Fleischloser, Farbsoli – der Solist spielt allein gegen drei und zählt dreifach), die Hochzeit (beide Kreuz-Damen: der erste fremde Stich bestimmt den Partner) und je nach Hausregeln Armut und Schmeißen. Ein Solo geht vor Hochzeit und Armut. Beim Schmeißen ist einstellbar, ob es auch vor einem Solo geht (Wer schmeißt, beendet das Spiel sofort) oder ob ein Solo vorgeht.</p>`;
       if (!canEdit) return;

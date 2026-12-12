@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>WeDoppelkopf</title>
-<script>const VERSION = '0.1.5';
+<script>const VERSION = '0.1.6';
 if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ios');</script>
 <style>
 :root{
@@ -101,6 +101,12 @@ video.scan{width:100%;max-width:340px;aspect-ratio:1;object-fit:cover;border-rad
 .pt{font-weight:800;padding:0 5px;border-radius:6px;font-size:11px}
 .pt.re{background:#f2c14e;color:#2b1d00}.pt.ko{background:#5b8def;color:#fff}
 .pt.inf{background:transparent;font-weight:700}.pt.re.inf{color:#f2c14e;box-shadow:inset 0 0 0 1px #f2c14e}.pt.ko.inf{color:#9dbcff;box-shadow:inset 0 0 0 1px #7fa3f0}
+#annx{position:absolute;left:8px;top:52px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:31vw;pointer-events:none}
+#annx .badge{margin:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#annx .badge.pig{line-height:1.25;padding:2px 7px}
+#annx .pn{display:block;font-weight:700}
+@media (orientation:landscape) and (max-height:560px){#annx{flex-direction:row;flex-wrap:wrap;max-width:calc(50vw - 170px)}#annx .pn{display:inline}#annx .pn::before{content:' · '}}
+.badge.pig{background:#f4a6b8;color:#5a1020}
 .badge.re{background:#f2c14e;color:#2b1d00}.badge.ko{background:#5b8def;color:#fff}
 #hand .cimg.got{box-shadow:0 0 0 3px #7fd1ff,0 4px 12px rgba(0,0,0,.5)}
 .trow{margin:0 0 10px;padding:6px 6px 4px;border-radius:10px;background:rgba(255,255,255,.05)}
