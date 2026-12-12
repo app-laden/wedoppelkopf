@@ -18,6 +18,7 @@
   const DEFAULT_RULES = {         // „Mit Hausregeln“
     nines: true,          // mit Neunen (48 Karten); aus: 40 Karten
     ansagen: true,        // Re/Kontra und Absagen
+    annDouble: false,     // Re und Kontra verdoppeln den Spielwert (statt je +2)
     dulle2: true,         // zweite Herz-10 sticht die erste (außer im letzten Stich)
     schweine: true,       // beide Karo-Asse auf einer Hand = höchste Trümpfe
     superschweine: true,  // beide Karo-9 auf einer Hand = noch höher als Schweine (nur mit Neunen)
@@ -35,7 +36,7 @@
     bockLen: 4            // Spiele je Bockrunde
   };
   const OFFICIAL = Object.assign({}, DEFAULT_RULES, {
-    nines: true, ansagen: true, dulle2: false, schweine: false, superschweine: false, armut: false, schmeissen: false, schmeissenVorSolo: true,
+    nines: true, ansagen: true, annDouble: false, dulle2: false, schweine: false, superschweine: false, armut: false, schmeissen: false, schmeissenVorSolo: true,
     hochzeit: 'first', solistAus: false, sonder: true, karlchenFang: false, bock: false
   });
 
@@ -433,8 +434,8 @@
       if (lp < 60) add(W, 1, 'Unter 60');
       if (lp < 30) add(W, 1, 'Unter 30');
       if (ltr === 0) add(W, 1, 'Schwarz');
-      if (reA) add(W, 2, 'Re angesagt');
-      if (koA) add(W, 2, 'Kontra angesagt');
+      if (reA && !o.dbl) add(W, 2, 'Re angesagt');
+      if (koA && !o.dbl) add(W, 2, 'Kontra angesagt');
       for (let l = 2; l <= rl; l++) add(W, 1, ANNTXT[l] + ' abgesagt (Re)');
       for (let l = 2; l <= kl; l++) add(W, 1, ANNTXT[l] + ' abgesagt (Kontra)');
     }
@@ -448,7 +449,11 @@
     for (const s of o.specials || []) add(s.p, 1, s.t);
     const reSum = items.filter(i => i.p === 're').reduce((a, i) => a + i.n, 0);
     const koSum = items.filter(i => i.p === 'ko').reduce((a, i) => a + i.n, 0);
-    return { winner: W, items, value: reSum - koSum, rePts, koPts };
+    // Hausregel: Re und Kontra verdoppeln (jede Ansage ×2) statt je +2
+    const annMult = o.dbl ? (reA ? 2 : 1) * (koA ? 2 : 1) : 1;
+    if (o.dbl && reA) items.push({ p: W || 're', n: 0, t: 'Re angesagt ×2' });
+    if (o.dbl && koA) items.push({ p: W || 'ko', n: 0, t: 'Kontra angesagt ×2' });
+    return { winner: W, items, raw: reSum - koSum, annMult, value: (reSum - koSum) * annMult, rePts, koPts };
   }
   function calcResult(m) {
     const g = m.g, R = g.re, game = g.game, isRe = s => R.includes(s);
@@ -469,7 +474,7 @@
         }
       });
     }
-    const sc = score({ rePts, reTr, koTr, reAnn: g.ann.re, koAnn: g.ann.ko, solo: game.solo, specials });
+    const sc = score({ rePts, reTr, koTr, reAnn: g.ann.re, koAnn: g.ann.ko, solo: game.solo, specials, dbl: !!m.rules.annDouble });
     const mult = Math.pow(2, g.bock || 0);
     const value = sc.value * mult;
     const deltas = [0, 0, 0, 0];
@@ -477,7 +482,7 @@
     else for (let s = 0; s < 4; s++) deltas[s] = isRe(s) ? value : -value;
     const res = {
       kind: game.kind, type: game.type, solo: game.solo, alone: !!game.alone, decl: game.decl, re: R.slice(),
-      rePts, koPts: 240 - rePts, reTr, koTr, winner: sc.winner, items: sc.items, base: sc.value, mult, value, deltas,
+      rePts, koPts: 240 - rePts, reTr, koTr, winner: sc.winner, items: sc.items, base: sc.value, raw: sc.raw, annMult: sc.annMult, mult, value, deltas,
       ann: Object.assign({}, g.ann), gameName: gameName(game)
     };
     const trig = [];
@@ -637,7 +642,7 @@
       tricks: g.tricks.map(t => ({ cards: t.cards.slice(), winner: t.winner })), trick: g.trick.slice(), leader: g.leader,
       counts: g.hands.map(h => h.length), ann: Object.assign({}, g.ann), annLog: g.annLog.slice(),
       vbSaid: g.vb.said.slice(), bock: g.bock,
-      rules: { schweine: !!m.rules.schweine, superschweine: !!m.rules.superschweine, dulle2: !!m.rules.dulle2, sonder: !!m.rules.sonder, karlchenFang: !!m.rules.karlchenFang, nines: m.rules.nines !== false, solistAus: !!m.rules.solistAus, armut: !!m.rules.armut, hochzeit: m.rules.hochzeit || 'first' },
+      rules: { annDouble: !!m.rules.annDouble, schweine: !!m.rules.schweine, superschweine: !!m.rules.superschweine, dulle2: !!m.rules.dulle2, sonder: !!m.rules.sonder, karlchenFang: !!m.rules.karlchenFang, nines: m.rules.nines !== false, solistAus: !!m.rules.solistAus, armut: !!m.rules.armut, hochzeit: m.rules.hochzeit || 'first' },
       known: [[], [], [], []]
     };
     // Armut: die getauschten Karten kennen die beiden Beteiligten

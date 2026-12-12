@@ -15,6 +15,7 @@
   const K_HT = KD('h', 'T'), K_CQ = KD('c', 'Q'), K_CJ = KD('c', 'J'), K_DA = KD('d', 'A'), K_D9 = KD('d', '9');
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   let RNG = Math.random;
+  let DBL = false;   // Hausregel: Re/Kontra verdoppeln
   const rint = n => (RNG() * n) | 0;
 
   // ---------- Tabellen je Spielart ----------
@@ -77,14 +78,14 @@
       const lp = reWin ? koPts : rePts, ltr = reWin ? koTr : reTr;
       if (koWin && !solo) w++;
       if (lp < 90) w++; if (lp < 60) w++; if (lp < 30) w++; if (ltr === 0) w++;
-      if (reA) w += 2; if (koA) w += 2;
+      if (!DBL) { if (reA) w += 2; if (koA) w += 2; }
       if (rl >= 2) w += rl - 1; if (kl >= 2) w += kl - 1;
       if (reWin) re += w; else ko += w;
     }
     if (kl >= 2 && rePts >= 120) re++; if (kl >= 3 && rePts >= 90) re++; if (kl >= 4 && rePts >= 60) re++; if (kl >= 5 && rePts >= 30) re++;
     if (rl >= 2 && koPts >= 120) ko++; if (rl >= 3 && koPts >= 90) ko++; if (rl >= 4 && koPts >= 60) ko++; if (rl >= 5 && koPts >= 30) ko++;
     if (!solo) { re += spRe; ko += spKo; }
-    return re - ko;
+    return DBL ? (re - ko) * (reA ? 2 : 1) * (koA ? 2 : 1) : re - ko;
   }
 
   // ---------- Simulation ----------
@@ -639,6 +640,7 @@
 
   function handle(msg) {
     const { kind, know, level } = msg;
+    DBL = !!(know && know.rules && know.rules.annDouble);
     if (kind === 'play') return { card: choosePlay(know, level) };
     if (kind === 'ann') return decideAnn(know, level);
     if (kind === 'vb') return decideVb(know, level);
