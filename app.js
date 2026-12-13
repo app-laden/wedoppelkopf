@@ -1334,7 +1334,7 @@
     ['sonder', 'Sonderpunkte', 'Doppelkopf (Stich mit 40 Augen), Fuchs gefangen, Karlchen (Kreuz-Bube macht den letzten Stich). Nicht im Solo.'],
     ['dulle2', 'Zweite Dulle sticht die erste (Hausregel)', 'Außer im letzten Stich. Aus: die erste Herz-10 gewinnt.'],
     ['schweine', 'Schweine (Hausregel)', 'Wer beide Karo-Asse hat, hat die höchsten Trümpfe (über der Dulle). Dann zählt kein Fuchs.'],
-    ['superschweine', 'Superschweine (Hausregel)', 'Wer beide Karo-Neunen hat, hat die allerhöchsten Trümpfe – noch über den Schweinen. Nur mit Neunen.', 'schweine'],
+    ['superschweine', 'Superschweine (Hausregel)', 'Wer beide Karo-Neunen hat, hat die allerhöchsten Trümpfe – noch über den Schweinen. Gilt nur, wenn es im Spiel auch Schweine gibt, und nur mit Neunen.', 'schweine'],
     ['karlchenFang', 'Karlchen gefangen (Hausregel)', 'Fängt eine Partei im letzten Stich den Kreuz-Buben der Gegner: +1.', 'sonder'],
     ['armut', 'Armut (Hausregel)', 'Wer höchstens 3 Trümpfe hat, gibt seine Trümpfe (auf 3 Karten aufgefüllt) ab. Wer mitnimmt, gibt 3 Karten zurück und spielt mit ihm als Re. Nimmt keiner, wird neu gegeben.'],
     ['schmeissen', 'Schmeißen (Hausregel)', 'Bei 5 Neunen oder 5 Königen darf neu gegeben werden.'],
@@ -1357,7 +1357,7 @@
         ${H && H.match ? '<p class="hint">Änderungen gelten ab dem nächsten Spiel.</p>' : ''}
         <h3>Kurz erklärt</h3>
         <p>Gespielt wird zu viert mit 48 Karten (zweimal 9, 10, B, D, K, A in jeder Farbe), jeder bekommt 12. Die Spieler mit den Kreuz-Damen sind die <b>Re</b>-Partei, die anderen beiden <b>Kontra</b>. Wer zu wem gehört, zeigt sich erst im Spiel.</p>
-        <p><b>Trümpfe</b> (von oben): Herz-10 (Dulle), Kreuz-, Pik-, Herz-, Karo-Dame, Kreuz-, Pik-, Herz-, Karo-Bube, Karo A 10 K 9. Fehlfarben: Kreuz und Pik A 10 K 9, Herz A K 9. Farbe bzw. Trumpf muss bedient werden. Bei zwei gleichen Karten gewinnt die zuerst gespielte. Hausregeln: Wer beide Karo-Asse hat, hat <b>Schweine</b> (über der Dulle); wer beide Karo-Neunen hat, <b>Superschweine</b> (noch darüber). Beides steht das ganze Spiel über oben in der Kopfzeile.</p>
+        <p><b>Trümpfe</b> (von oben): Herz-10 (Dulle), Kreuz-, Pik-, Herz-, Karo-Dame, Kreuz-, Pik-, Herz-, Karo-Bube, Karo A 10 K 9. Fehlfarben: Kreuz und Pik A 10 K 9, Herz A K 9. Farbe bzw. Trumpf muss bedient werden. Bei zwei gleichen Karten gewinnt die zuerst gespielte. Hausregeln: Wer beide Karo-Asse hat, hat <b>Schweine</b> (über der Dulle); wer beide Karo-Neunen hat, <b>Superschweine</b> (noch darüber, aber nur, wenn es auch Schweine gibt). Beides steht das ganze Spiel über oben in der Kopfzeile.</p>
         <p>Re gewinnt mit 121 Augen, Kontra mit 120. Gewonnen +1, gegen die Alten (Kontra gewinnt) +1, Gegner unter 90/60/30 Augen je +1, schwarz +1, Re bzw. Kontra angesagt je +2 (Hausregel: verdoppelt), jede Absage +1.</p>
         <p><b>Vorbehalt:</b> Vor dem Spiel sagt jeder „gesund“ oder „Vorbehalt“. Vorbehalte sind Soli (Damen, Buben, Fleischloser, Farbsoli – der Solist spielt allein gegen drei und zählt dreifach), die Hochzeit (beide Kreuz-Damen: der erste fremde Stich bestimmt den Partner) und je nach Hausregeln Armut und Schmeißen. Ein Solo geht vor Hochzeit und Armut. Beim Schmeißen ist einstellbar, ob es auch vor einem Solo geht (Wer schmeißt, beendet das Spiel sofort) oder ob ein Solo vorgeht.</p>`;
       if (!canEdit) return;

@@ -559,6 +559,7 @@
         if (hands[s].filter(c => (c >> 1) === K_DA).length === 2) schw = true;
         if (know.rules.superschweine && know.rules.nines && hands[s].filter(c => (c >> 1) === K_D9).length === 2) sup = true;
       }
+      if (!schw) sup = false;   // Superschweine nur, wenn es Schweine gibt
       const T = tables(type, schw, sup);
       const team = new Int8Array(4);
       let solo = false, hz = null;

@@ -21,7 +21,7 @@
     annDouble: false,     // Re und Kontra verdoppeln den Spielwert (statt je +2)
     dulle2: true,         // zweite Herz-10 sticht die erste (außer im letzten Stich)
     schweine: true,       // beide Karo-Asse auf einer Hand = höchste Trümpfe
-    superschweine: true,  // beide Karo-9 auf einer Hand = noch höher als Schweine (nur mit Neunen)
+    superschweine: true,  // beide Karo-9 auf einer Hand = noch höher als Schweine (nur mit Neunen, nur wenn es Schweine gibt)
     armut: true,          // Armut (höchstens 3 Trümpfe)
     schmeissen: true,     // Schmeißen bei 5 Neunen oder 5 Königen
     schmeissenVorSolo: true, // an: Schmeißen beendet sofort, auch vor einem Solo; aus: ein Solo geht vor
@@ -262,7 +262,8 @@
     if (m.rules.schweine && o.type === 'N') {
       const s = [0, 1, 2, 3].find(x => countKind(g.hands[x], 'dA') === 2);
       if (s != null) g.schweine = s;
-      if (m.rules.superschweine && m.rules.nines !== false) {
+      // Superschweine gibt es nur, wenn es auch Schweine gibt
+      if (s != null && m.rules.superschweine && m.rules.nines !== false) {
         const u = [0, 1, 2, 3].find(x => countKind(g.hands[x], 'd9') === 2);
         if (u != null) g.superschweine = u;
       }
